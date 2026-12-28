@@ -10,7 +10,6 @@ import {
   NotFoundError,
   UnauthorizedError,
 } from "../../utils/error.js";
-import { success } from "zod";
 
 export const signUp = async (req: Request, res: Response) => {
   const { email, password, name } = signUpSchema.parse(req.body);
