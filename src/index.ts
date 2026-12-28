@@ -3,6 +3,7 @@ import "dotenv/config";
 import cors from "cors";
 import helmet from "helmet";
 
+import authRoutes from "./features/auth/auth.routes.js";
 import { catchAll, error } from "./middlewares/error.middlewares.js";
 
 const app = express();
@@ -14,6 +15,7 @@ app.use(
   }),
 );
 app.use(helmet());
+app.use(express.json());
 
 app.get("/health", (req: Request, res: Response) => {
   res.json({
@@ -21,6 +23,8 @@ app.get("/health", (req: Request, res: Response) => {
     service: "Contacts API",
   });
 });
+
+app.use("/api/v1/auth", authRoutes);
 
 app.use(catchAll);
 app.use(error);

@@ -1,0 +1,54 @@
+import type { Request, Response } from "express";
+
+import { signUpSchema } from "./auth.schemas.js";
+import { hashPassword } from "../../lib/bcrypt.js";
+import { signToken } from "../../lib/jwt.js";
+import { prisma } from "../../lib/prisma.js";
+import { BadRequestError } from "../../utils/error.js";
+
+export const signUp = async (req: Request, res: Response) => {
+  const { email, password, name } = signUpSchema.parse(req.body);
+
+  const existingUser = await prisma.user.findUnique({
+    where: {
+      email,
+    },
+  });
+
+  if (existingUser) {
+    throw new BadRequestError("Email already exists.");
+  }
+
+  const hashedPassword = await hashPassword(password);
+
+  const user = await prisma.user.create({
+    data: {
+      email,
+      password: hashedPassword,
+      name,
+    },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+    },
+  });
+
+  const accessToken = signToken({ id: user.id }, { expiresIn: "1m" });
+  const refreshToken = signToken({ id: user.id }, { expiresIn: "30d" });
+
+  res.cookie("refreshToken", refreshToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    maxAge: 1000 * 60 * 60 * 24 * 30,
+  });
+
+  res.status(201).json({
+    success: true,
+    data: {
+      user,
+      accessToken,
+    },
+  });
+};
