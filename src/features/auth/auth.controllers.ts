@@ -3,9 +3,10 @@ import type { Request, Response } from "express";
 import { signUpSchema, signInSchema } from "./auth.schemas.js";
 import type { AuthenticatedRequest } from "./auth.types.js";
 import { hashPassword, comparePassword } from "../../lib/bcrypt.js";
-import { signToken } from "../../lib/jwt.js";
+import { signToken, verifyToken } from "../../lib/jwt.js";
 import { prisma } from "../../lib/prisma.js";
 import { BadRequestError, UnauthorizedError } from "../../utils/error.js";
+import { success } from "zod";
 
 export const signUp = async (req: Request, res: Response) => {
   const { email, password, name } = signUpSchema.parse(req.body);
@@ -106,5 +107,56 @@ export const signOut = async (req: AuthenticatedRequest, res: Response) => {
   res.json({
     success: true,
     message: "Signed out.",
+  });
+};
+
+export const refresh = async (req: Request, res: Response) => {
+  const { refreshToken } = req.cookies;
+
+  if (!refreshToken) {
+    throw new UnauthorizedError("Refresh token is required.");
+  }
+
+  let id: string;
+
+  try {
+    const jwtPayload = verifyToken(refreshToken);
+
+    id = jwtPayload.id;
+  } catch (error) {
+    throw new UnauthorizedError("Invalid or expired refresh token.");
+  }
+
+  const user = await prisma.user.findUnique({
+    select: {
+      id: true,
+      email: true,
+      name: true,
+    },
+    where: {
+      id,
+    },
+  });
+
+  if (!user) {
+    throw new UnauthorizedError("Invalid refresh token.");
+  }
+
+  const newAccessToken = signToken({ id }, { expiresIn: "1m" });
+  const newRefreshToken = signToken({ id }, { expiresIn: "30d" });
+
+  res.cookie("refreshToken", newRefreshToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    maxAge: 1000 * 60 * 60 * 24 * 30,
+  });
+
+  res.json({
+    success: true,
+    data: {
+      user,
+      accessToken: newAccessToken,
+    },
   });
 };
