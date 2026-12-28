@@ -18,7 +18,7 @@ export const getContactsQuerySchema = z.object({
     .optional(),
 });
 
-export const createContactSchema = z.object({
+export const upsertContactSchema = z.object({
   firstName: z
     .string({ error: "First name is required." })
     .trim()
