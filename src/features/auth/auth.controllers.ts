@@ -5,7 +5,11 @@ import type { AuthenticatedRequest } from "./auth.types.js";
 import { hashPassword, comparePassword } from "../../lib/bcrypt.js";
 import { signToken, verifyToken } from "../../lib/jwt.js";
 import { prisma } from "../../lib/prisma.js";
-import { BadRequestError, UnauthorizedError } from "../../utils/error.js";
+import {
+  BadRequestError,
+  NotFoundError,
+  UnauthorizedError,
+} from "../../utils/error.js";
 import { success } from "zod";
 
 export const signUp = async (req: Request, res: Response) => {
@@ -154,9 +158,30 @@ export const refresh = async (req: Request, res: Response) => {
 
   res.json({
     success: true,
-    data: {
-      user,
-      accessToken: newAccessToken,
+    data: newAccessToken,
+  });
+};
+
+export const me = async (req: AuthenticatedRequest, res: Response) => {
+  const { id } = req.user!;
+
+  const user = await prisma.user.findUnique({
+    select: {
+      id: true,
+      email: true,
+      name: true,
     },
+    where: {
+      id,
+    },
+  });
+
+  if (!user) {
+    throw new NotFoundError("No user found.");
+  }
+
+  res.json({
+    success: true,
+    data: user,
   });
 };

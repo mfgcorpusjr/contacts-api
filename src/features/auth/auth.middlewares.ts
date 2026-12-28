@@ -26,6 +26,7 @@ export const authenticate = async (
 
   try {
     const jwtPayload = verifyToken(token);
+
     id = jwtPayload.id;
   } catch (error) {
     return next(new UnauthorizedError("Invalid or expired access token."));
