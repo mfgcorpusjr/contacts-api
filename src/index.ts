@@ -5,6 +5,7 @@ import helmet from "helmet";
 import cookieParser from "cookie-parser";
 
 import authRoutes from "./features/auth/auth.routes.js";
+import contactRoutes from "./features/contact/contact.routes.js";
 import { catchAll, error } from "./middlewares/error.middlewares.js";
 
 const app = express();
@@ -27,6 +28,7 @@ app.get("/health", (req: Request, res: Response) => {
 });
 
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/contacts", contactRoutes);
 
 app.use(catchAll);
 app.use(error);
