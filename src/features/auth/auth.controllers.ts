@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 
 import { signUpSchema, signInSchema } from "./auth.schemas.js";
+import type { AuthenticatedRequest } from "./auth.types.js";
 import { hashPassword, comparePassword } from "../../lib/bcrypt.js";
 import { signToken } from "../../lib/jwt.js";
 import { prisma } from "../../lib/prisma.js";
@@ -92,5 +93,18 @@ export const signIn = async (req: Request, res: Response) => {
       },
       accessToken,
     },
+  });
+};
+
+export const signOut = async (req: AuthenticatedRequest, res: Response) => {
+  res.clearCookie("refreshToken", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+  });
+
+  res.json({
+    success: true,
+    message: "Signed out.",
   });
 };
