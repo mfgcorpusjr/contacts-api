@@ -5,11 +5,7 @@ import type { AuthenticatedRequest } from "./auth.types.js";
 import { hashPassword, comparePassword } from "../../lib/bcrypt.js";
 import { signToken, verifyToken } from "../../lib/jwt.js";
 import { prisma } from "../../lib/prisma.js";
-import {
-  BadRequestError,
-  NotFoundError,
-  UnauthorizedError,
-} from "../../utils/error.js";
+import { BadRequestError, UnauthorizedError } from "../../utils/error.js";
 
 export const signUp = async (req: Request, res: Response) => {
   const { email, password, name } = signUpSchema.parse(req.body);
@@ -174,10 +170,6 @@ export const me = async (req: AuthenticatedRequest, res: Response) => {
       id,
     },
   });
-
-  if (!user) {
-    throw new NotFoundError("No user found.");
-  }
 
   res.json({
     success: true,
