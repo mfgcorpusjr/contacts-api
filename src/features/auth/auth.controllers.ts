@@ -153,7 +153,10 @@ export const refresh = async (req: Request, res: Response) => {
 
   res.json({
     success: true,
-    data: newAccessToken,
+    data: {
+      user,
+      accessToken: newAccessToken,
+    },
   });
 };
 
